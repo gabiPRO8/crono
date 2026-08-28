@@ -1,0 +1,37 @@
+# Despertador de ingest-sync (liga Biwenger en Timbal).
+# GitHub Actions interpreta este YAML; Timbal hace el scrape y escribe la KB.
+#
+# Secrets: Settings → Secrets and variables → Actions → Repository secrets
+# (no "Environments", salvo que el job declare environment:).
+#   Name: TIMBAL_API_KEY   ← guiones bajos, SIN espacios
+#   Value: t3_sk_…
+name: hourly ingest
+
+on:
+  schedule:
+    - cron: "30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Trigger ingest-sync on Timbal
+        env:
+          TIMBAL_API_KEY: ${{ secrets.TIMBAL_API_KEY }}
+          TIMBAL_ORG_ID: ${{ secrets.TIMBAL_ORG_ID }}
+          TIMBAL_PROJECT_ID: ${{ secrets.TIMBAL_PROJECT_ID }}
+          TIMBAL_APP_URL: ${{ secrets.TIMBAL_APP_URL }}
+          TIMBAL_API_BASE_URL: https://api.timbal.ai
+          TIMBAL_PROJECT_REV: main
+        run: |
+          set -euo pipefail
+          : "${TIMBAL_API_KEY:?Add repository secret TIMBAL_API_KEY (underscores, no spaces)}"
+          export TIMBAL_ORG_ID="${TIMBAL_ORG_ID:-689}"
+          export TIMBAL_PROJECT_ID="${TIMBAL_PROJECT_ID:-1686}"
+          chmod +x scripts/trigger-ingest.sh
+          ./scripts/trigger-ingest.sh
